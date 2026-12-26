@@ -49,7 +49,7 @@ class Desk:
     def show(self,title,body,rows=(),fresh=False):
         self.save()
         tag=secrets.token_hex(4)
-        keys=[[dict(text=t,callback_data=tag+':'+v) for t,v in row] for row in rows]
+        keys=[[dict(text=t,url='https://gac.gov.in/') if v=='gac' else dict(text=t,callback_data=tag+':'+v) for t,v in row] for row in rows]
         args=dict(chat_id=self.owner,parse_mode='HTML',text='<b>Appeal Desk   /   '+title+'</b>\n\n'+body,
                   reply_markup={'inline_keyboard':keys})
         if self.message and not fresh:
@@ -79,7 +79,11 @@ class Desk:
         s=self.d.get('step','login')
         back=[[('‹ Home','home')]]
         if s=='login':
-            return self.show('01   Account integrity','Prepare one authorised appeal. Keep login codes and evidence on the GAC website.',[[('Enter complaint date →','signed')]]+back)
+            return self.show('01   Sign in to GAC',
+                '<b>For Windows autofill</b>  Run Desktop/Fill.bat first. Sign in inside the browser it opens. Keep that window open.\n\n'
+                '<b>For manual entry</b>  Tap Open GAC below and use Appellant Login.\n\n'
+                'Enter your mobile number, CAPTCHA and OTP only on gac.gov.in. When you see your dashboard, confirm below. Telegram cannot verify your login.',
+                [[('Open GAC · manual entry ↗','gac')],[('I see my dashboard →','signed')]]+back)
         if s=='date':
             return self.show('02   Complaint date','When did you file the grievance with Instagram?\n\nSend <code>DD/MM/YYYY</code>. Use the date on the complaint acknowledgement.',back)
         if s=='name':
@@ -126,7 +130,7 @@ class Desk:
             self.d.update(content,step='review',source=source)
         if a=='fill' and s=='review':
             data={k:self.d[k] for k in ('name','date','brief','why','relief')}
-            body='Copy the JSON block and run Fill.bat on your PC. Sign in, review and submit on GAC.\n<pre>'+html.escape(json.dumps(data,ensure_ascii=False))+'</pre>'
+            body='Copy the JSON block and press Enter in the waiting Fill.bat window. Review and submit on GAC.\n<pre>'+html.escape(json.dumps(data,ensure_ascii=False))+'</pre>'
             return self.show('Windows helper',body,[[('‹ Review','review'),('Record receipt','receipt')]])
         if a in ('review','receipt') and 'brief' in self.d:
             self.d['step']=a
